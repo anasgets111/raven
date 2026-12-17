@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
 import { RichTextRenderer } from "./RichTextRenderer"
+
+// Keep profile lookups and link previews out of the server render.
+vi.mock("./MessageMention", () => ({ UserMention: () => null, ChannelMention: () => null }))
+vi.mock("./LinkPreviewCard", () => ({ MessageLink: () => null }))
 
 const render = (html: string) => renderToStaticMarkup(<RichTextRenderer html={html} />)
 
@@ -15,6 +19,22 @@ describe("RichTextRenderer", () => {
         expect(out).not.toMatch(/<(iframe|object|embed|script|meta|base|style|form|input|svg|animate|math)\b/)
         expect(out).toMatch(/<p[^>]*>before<\/p>/)
         expect(out).toMatch(/<p[^>]*>after<\/p>/)
+    })
+
+    it("uses the first letter outside mentions, links and code", () => {
+        expect(render('<p><span data-type="userMention" data-id="1">@Sara</span> مرحبا</p>')).toContain('<p dir="rtl">')
+        expect(render('<p><span data-type="channelMention" data-id="2">#عام</span> hello</p>')).toContain('<p dir="ltr">')
+        expect(render('<p><a href="https://example.org">example.org</a> 123 👍 <strong>سلام</strong></p>')).toContain('<p dir="rtl">')
+        expect(render("<p><code>yarn build</code> نفذ هذا الأمر</p>")).toContain('<p dir="rtl">')
+        expect(render("<p>Channel جديدة للفريق</p>")).toContain('<p dir="ltr">')
+    })
+
+    it("uses the same rule for nested blocks and falls back when there is no prose", () => {
+        const html = "<blockquote><ul><li><p><code>run</code> שלום</p></li></ul></blockquote>"
+        expect(render(html)).toContain('<blockquote dir="rtl"><ul dir="rtl"><li dir="rtl"><p dir="rtl">')
+        expect(render('<p><span data-type="userMention" data-id="1">@Sara</span></p>')).toContain('<p dir="ltr">')
+        expect(render("<p><code>yarn build</code></p>")).toContain('<p dir="ltr">')
+        expect(render("<p>👍 ١٢٣</p>")).toContain("<p>👍 ١٢٣</p>")
     })
 
     it("keeps ordinary message markup", () => {

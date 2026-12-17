@@ -417,6 +417,8 @@
    background intact when a mention wraps across lines. */
 .tiptap .mention {
   @apply box-decoration-clone rounded px-0.5 font-medium no-underline;
+  /* "@Sara" keeps its @ in front inside an Arabic sentence, and the reverse. */
+  unicode-bidi: plaintext;
 }
 
 /* Channel mentions render as <a> (NavLink) — neutralize the .tiptap a border

@@ -76,6 +76,19 @@ const textContent = (node: DOMNode): string => {
     return ""
 }
 
+/** A leading name, link or code sample can be in a different language from the sentence. */
+const proseDirection = (node: DOMNode): ReturnType<typeof textDirection> => {
+    if (node instanceof Text) return textDirection(node.data)
+    if (!(node instanceof Element)) return
+    if (node.name === "a" || node.name === "code" || node.name === "pre") return
+    const type = node.attribs["data-type"]
+    if (type === "userMention" || type === "channelMention") return
+    for (const child of node.children as DOMNode[]) {
+        const dir = proseDirection(child)
+        if (dir) return dir
+    }
+}
+
 /* --------------------------- Phone detection --------------------------- */
 
 /** Detection logic lives in @utils/phoneDetection (pure + unit-tested); this
@@ -175,7 +188,9 @@ const options: HTMLReactParserOptions = {
         // Each block reads in its own language's direction, as in the composer: Arabic
         // right to left in an English interface, English left to right in an Arabic one.
         // Set here, not stored, so old messages get it too.
-        const dir = AUTO_DIRECTION_TAGS.has(node.name) ? textDirection(textContent(node)) : undefined
+        const dir = AUTO_DIRECTION_TAGS.has(node.name)
+            ? (proseDirection(node) ?? textDirection(textContent(node)))
+            : undefined
         if (dir) node.attribs.dir = dir
 
         // Mentions: swap the stored span for an interactive component that

@@ -90,7 +90,8 @@ export function getMessageTeaser(lastMessageDetails: unknown, currentUser?: stri
     const body = teaserBody(details, maxLength)
     if (!body) return ""
     if (currentUser && details.owner === currentUser && !details.is_bot_message) {
-        return _("You: {0}", [body])
+        // First-strong isolates: the body reads in its own direction, not the prefix's.
+        return _("You: {0}", [`\u2068${body}\u2069`])
     }
     return body
 }

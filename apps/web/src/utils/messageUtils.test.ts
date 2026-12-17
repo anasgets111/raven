@@ -12,6 +12,20 @@ describe("getMessageTeaser", () => {
         expect(getMessageTeaser({ message_type: "Text", content: "run `x` now" })).toBe("run `x` now")
     })
 
+    it("isolates your message from the translated prefix in either direction", () => {
+        const message = { owner: "me", message_type: "Text", content: "مرحبا Raven!" }
+        vi.stubGlobal("window", {})
+        try {
+            expect(getMessageTeaser(message, "me")).toBe("You: \u2068مرحبا Raven!\u2069")
+            expect(getMessageTeaser(message, "someone")).toBe(message.content)
+            expect(getMessageTeaser({ ...message, is_bot_message: 1 }, "me")).toBe(message.content)
+            vi.stubGlobal("window", { frappe: { _messages: { "You: {0}": "أنت: {0}" } } })
+            expect(getMessageTeaser({ ...message, content: "hello!" }, "me")).toBe("أنت: \u2068hello!\u2069")
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
     it("labels voice notes", () => {
         // _() reads window.frappe for translations; node has no window.
         vi.stubGlobal("window", {})
