@@ -217,9 +217,11 @@ const options: HTMLReactParserOptions = {
 
         // The inline "(edited)" marker, injected into the final paragraph by
         // EditedMessageBody. A data-* marker for the same reason as spoilers:
-        // classes don't survive the strip above.
+        // classes don't survive the strip above. Isolated, so an Arabic message ending in
+        // "RTL" doesn't read "RTL (edited)"; unlike <bdi> it keeps the paragraph's direction,
+        // so the margin lands between the marker and the text.
         if (node.name === "span" && node.attribs?.["data-edited"] !== undefined) {
-            return <span className="ms-1 text-sm text-ink-gray-5">{domToReact(node.children as DOMNode[], options)}</span>
+            return <span className="ms-1 text-sm text-ink-gray-5 [unicode-bidi:isolate]">{domToReact(node.children as DOMNode[], options)}</span>
         }
 
         // Custom emoji: an inline <img data-type="customEmoji">. Render it sized like an

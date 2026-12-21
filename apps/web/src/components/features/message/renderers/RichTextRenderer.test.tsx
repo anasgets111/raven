@@ -37,6 +37,12 @@ describe("RichTextRenderer", () => {
         expect(render("<p>👍 ١٢٣</p>")).toContain("<p>👍 ١٢٣</p>")
     })
 
+    it("isolates the edited marker from the last word's direction", () => {
+        expect(render('<p>وتحياتي على RTL<span data-edited="">(edited)</span></p>')).toMatch(
+            /<p dir="rtl">وتحياتي على RTL<span [^>]*unicode-bidi:isolate[^>]*>\(edited\)<\/span><\/p>/,
+        )
+    })
+
     it("keeps ordinary message markup", () => {
         expect(render("<p><strong>bold</strong> <em>it</em></p><ul><li>one</li></ul>")).toContain("<strong>bold</strong>")
     })
