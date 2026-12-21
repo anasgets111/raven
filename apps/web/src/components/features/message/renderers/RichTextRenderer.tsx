@@ -69,11 +69,27 @@ const Spoiler = ({ children }: { children: React.ReactNode }) => {
     )
 }
 
-/** Recursively concatenate a node's text content (for code-block bodies). */
+/** The "(edited)" marker EditedMessageBody adds. It's in the reader's language, not the sender's. */
+const isEditedMarker = (node: Element) => node.attribs["data-edited"] !== undefined
+
+/** Recursively concatenate a node's text content (for code-block bodies), minus the edited marker. */
 const textContent = (node: DOMNode): string => {
     if ((node as { type?: string }).type === "text") return (node as { data?: string }).data ?? ""
-    if (node instanceof Element) return (node.children as DOMNode[]).map(textContent).join("")
+    if (node instanceof Element && !isEditedMarker(node)) return (node.children as DOMNode[]).map(textContent).join("")
     return ""
+}
+
+/** A leading name, link or code sample can be in a different language from the sentence. */
+const proseDirection = (node: DOMNode): ReturnType<typeof textDirection> => {
+    if (node instanceof Text) return textDirection(node.data)
+    if (!(node instanceof Element)) return
+    if (node.name === "a" || node.name === "code" || node.name === "pre" || isEditedMarker(node)) return
+    const type = node.attribs["data-type"]
+    if (type === "userMention" || type === "channelMention") return
+    for (const child of node.children as DOMNode[]) {
+        const dir = proseDirection(child)
+        if (dir) return dir
+    }
 }
 
 /* --------------------------- Phone detection --------------------------- */
@@ -175,7 +191,9 @@ const options: HTMLReactParserOptions = {
         // Each block reads in its own language's direction, as in the composer: Arabic
         // right to left in an English interface, English left to right in an Arabic one.
         // Set here, not stored, so old messages get it too.
-        const dir = AUTO_DIRECTION_TAGS.has(node.name) ? textDirection(textContent(node)) : undefined
+        const dir = AUTO_DIRECTION_TAGS.has(node.name)
+            ? (proseDirection(node) ?? textDirection(textContent(node)))
+            : undefined
         if (dir) node.attribs.dir = dir
 
         // Mentions: swap the stored span for an interactive component that

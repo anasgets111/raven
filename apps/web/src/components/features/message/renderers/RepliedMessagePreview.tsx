@@ -8,6 +8,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@components/ui/ho
 import _ from "@lib/translate"
 import { voiceNoteLabel } from "./voiceNoteLabel"
 import { getMessageAuthorId } from "@utils/messageUtils"
+import { isolateMentions, plainTextDirection } from "@lib/locale"
 
 /**
  * The snapshot of a replied-to message (matches the backend's replied_message_details
@@ -98,7 +99,7 @@ export const RepliedMessagePreview = ({ details }: { details: RepliedMessageDeta
                     and `content` holds that same teaser (file name / poll question), so
                     keying this off the type avoids printing it twice. */}
                 {details.message_type === "Text" && details.content && (
-                    <bdi className="md:line-clamp-2 line-clamp-1 md:text-p-base text-p-lg">{details.content}</bdi>
+                    <span dir={plainTextDirection(details.content)} className="md:line-clamp-2 line-clamp-1 md:text-p-base text-p-lg">{isolateMentions(details.content)}</span>
                 )}
             </div>
         </div>

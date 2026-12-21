@@ -93,6 +93,8 @@
    from its looser line-height; our chat lines are denser. */
 .tiptap a {
   @apply border-b border-ink-gray-4 text-ink-gray-8 no-underline transition-colors hover:border-ink-gray-6;
+  /* A link reads in its own direction: "https://example.org/" keeps its slash at the end in an Arabic sentence. */
+  unicode-bidi: plaintext;
 }
 
 /* Inline code (not inside a <pre>): calm gray pill, matching frappe-ui v3 —
@@ -417,6 +419,8 @@
    background intact when a mention wraps across lines. */
 .tiptap .mention {
   @apply box-decoration-clone rounded px-0.5 font-medium no-underline;
+  /* "@Sara" keeps its @ in front inside an Arabic sentence, and the reverse. */
+  unicode-bidi: plaintext;
 }
 
 /* Channel mentions render as <a> (NavLink) — neutralize the .tiptap a border
