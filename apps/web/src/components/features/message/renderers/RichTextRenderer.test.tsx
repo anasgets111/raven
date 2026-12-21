@@ -21,12 +21,14 @@ describe("RichTextRenderer", () => {
         expect(out).toMatch(/<p[^>]*>after<\/p>/)
     })
 
-    it("uses the first letter outside mentions, links and code", () => {
+    it("uses the first letter outside mentions, links and code, unless the sender set a dir", () => {
         expect(render('<p><span data-type="userMention" data-id="1">@Sara</span> مرحبا</p>')).toContain('<p dir="rtl">')
         expect(render('<p><span data-type="channelMention" data-id="2">#عام</span> hello</p>')).toContain('<p dir="ltr">')
         expect(render('<p><a href="https://example.org">example.org</a> 123 👍 <strong>سلام</strong></p>')).toContain('<p dir="rtl">')
         expect(render("<p><code>yarn build</code> نفذ هذا الأمر</p>")).toContain('<p dir="rtl">')
         expect(render("<p>Channel جديدة للفريق</p>")).toContain('<p dir="ltr">')
+        expect(render('<p dir="RTL">Linear شافها 😎</p>')).toContain('<p dir="RTL">')
+        expect(render('<p dir="auto">Linear شافها</p><p dir="x">👍 ١٢٣</p>')).toContain('<p dir="ltr">Linear شافها</p><p>👍 ١٢٣</p>')
     })
 
     it("uses the same rule for nested blocks and falls back when there is no prose", () => {

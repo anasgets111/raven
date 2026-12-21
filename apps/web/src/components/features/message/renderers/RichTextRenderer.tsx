@@ -190,11 +190,14 @@ const options: HTMLReactParserOptions = {
 
         // Each block reads in its own language's direction, as in the composer: Arabic
         // right to left in an English interface, English left to right in an Arabic one.
-        // Set here, not stored, so old messages get it too.
-        const dir = AUTO_DIRECTION_TAGS.has(node.name)
-            ? (proseDirection(node) ?? textDirection(textContent(node)))
-            : undefined
-        if (dir) node.attribs.dir = dir
+        // Set here, not stored, so old messages get it too. An rtl or ltr the sender stored wins;
+        // any other value (auto, junk) is replaced, or dropped so a block with no letters keeps the UI's.
+        const stored = node.attribs.dir?.toLowerCase()
+        if (AUTO_DIRECTION_TAGS.has(node.name) && stored !== "rtl" && stored !== "ltr") {
+            const dir = proseDirection(node) ?? textDirection(textContent(node))
+            if (dir) node.attribs.dir = dir
+            else delete node.attribs.dir
+        }
 
         // Mentions: swap the stored span for an interactive component that
         // resolves the live name, flags self-mentions, and links channels.
